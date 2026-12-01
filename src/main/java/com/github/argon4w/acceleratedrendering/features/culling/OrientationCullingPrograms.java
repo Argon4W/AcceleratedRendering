@@ -26,6 +26,8 @@ public class OrientationCullingPrograms {
 	public static final ResourceLocation CORE_BLOCK_TRIANGLE_CULLING_KEY			= ResourceLocationUtils.create("core_block_triangle_culling");
 	public static final ResourceLocation CORE_POS_TEX_COLOR_QUAD_CULLING_KEY		= ResourceLocationUtils.create("core_pos_tex_color_quad_culling");
 	public static final ResourceLocation CORE_POS_TEX_COLOR_TRIANGLE_CULLING_KEY	= ResourceLocationUtils.create("core_pos_tex_color_triangle_culling");
+	public static final ResourceLocation CORE_POS_COLOR_TEX_QUAD_CULLING_KEY		= ResourceLocationUtils.create("core_pos_color_tex_quad_culling");
+	public static final ResourceLocation CORE_POS_COLOR_TEX_TRIANGLE_CULLING_KEY	= ResourceLocationUtils.create("core_pos_color_tex_triangle_culling");
 	public static final ResourceLocation CORE_POS_TEX_QUAD_CULLING_KEY				= ResourceLocationUtils.create("core_pos_tex_quad_culling");
 	public static final ResourceLocation CORE_POS_TEX_TRIANGLE_CULLING_KEY			= ResourceLocationUtils.create("core_pos_tex_triangle_culling");
 
@@ -74,6 +76,20 @@ public class OrientationCullingPrograms {
 		);
 
 		event.loadComputeShader(
+				CORE_POS_COLOR_TEX_QUAD_CULLING_KEY,
+				ResourceLocationUtils	.create("shaders/core/culling/pos_color_tex_quad_culling_shader.compute"),
+				BarrierFlags			.SHADER_STORAGE,
+				BarrierFlags			.ATOMIC_COUNTER
+		);
+
+		event.loadComputeShader(
+				CORE_POS_COLOR_TEX_TRIANGLE_CULLING_KEY,
+				ResourceLocationUtils	.create("shaders/core/culling/pos_color_tex_triangle_culling_shader.compute"),
+				BarrierFlags			.SHADER_STORAGE,
+				BarrierFlags			.ATOMIC_COUNTER
+		);
+
+		event.loadComputeShader(
 				CORE_POS_TEX_QUAD_CULLING_KEY,
 				ResourceLocationUtils	.create("shaders/core/culling/pos_tex_quad_culling_shader.compute"),
 				BarrierFlags			.SHADER_STORAGE,
@@ -106,6 +122,12 @@ public class OrientationCullingPrograms {
 				parent,
 				CORE_POS_TEX_COLOR_QUAD_CULLING_KEY,
 				CORE_POS_TEX_COLOR_TRIANGLE_CULLING_KEY
+		));
+
+		event.loadFor(DefaultVertexFormat.POSITION_COLOR_TEX, parent -> new OrientationCullingProgramSelector(
+				parent,
+				CORE_POS_COLOR_TEX_QUAD_CULLING_KEY,
+				CORE_POS_COLOR_TEX_TRIANGLE_CULLING_KEY
 		));
 
 		event.loadFor(DefaultVertexFormat.POSITION_TEX, parent -> new OrientationCullingProgramSelector(

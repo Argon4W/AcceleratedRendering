@@ -13,8 +13,10 @@ public class CoreBuffers {
 	public static final AcceleratedBufferSource POS_COLOR				= new AcceleratedBufferSource(IBufferEnvironment.Presets.POS_COLOR);
 	public static final AcceleratedBufferSource POS_TEX					= new AcceleratedBufferSource(IBufferEnvironment.Presets.POS_TEX);
 	public static final AcceleratedBufferSource POS_TEX_COLOR			= new AcceleratedBufferSource(IBufferEnvironment.Presets.POS_TEX_COLOR);
+	public static final AcceleratedBufferSource POS_COLOR_TEX			= new AcceleratedBufferSource(IBufferEnvironment.Presets.POS_COLOR_TEX);
 	public static final AcceleratedBufferSource POS_COLOR_TEX_LIGHT		= new AcceleratedBufferSource(IBufferEnvironment.Presets.POS_COLOR_TEX_LIGHT);
 	public static final AcceleratedBufferSource POS_TEX_COLOR_OUTLINE	= new AcceleratedBufferSource(IBufferEnvironment.Presets.POS_TEX_COLOR);
+	public static final AcceleratedBufferSource POS_COLOR_TEX_OUTLINE	= new AcceleratedBufferSource(IBufferEnvironment.Presets.POS_COLOR_TEX);
 
 	public static final AcceleratedBufferSources CORE = AcceleratedBufferSources
 			.builder()
@@ -24,6 +26,7 @@ public class CoreBuffers {
 			.source	(CoreBuffers		.POS_COLOR)
 			.source	(CoreBuffers		.POS_TEX)
 			.source	(CoreBuffers		.POS_TEX_COLOR)
+			.source	(CoreBuffers		.POS_COLOR_TEX)
 			.source	(CoreBuffers		.POS_COLOR_TEX_LIGHT)
 			.mode	(VertexFormat.Mode	.QUADS)
 			.mode	(VertexFormat.Mode	.TRIANGLES)
@@ -32,6 +35,7 @@ public class CoreBuffers {
 	public static final AcceleratedBufferSources OUTLINE = AcceleratedBufferSources
 			.builder()
 			.source	(CoreBuffers		.POS_TEX_COLOR_OUTLINE)
+			.source	(CoreBuffers		.POS_COLOR_TEX_OUTLINE)
 			.mode	(VertexFormat.Mode	.QUADS)
 			.mode	(VertexFormat.Mode	.TRIANGLES)
 			.build	();

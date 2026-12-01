@@ -23,6 +23,7 @@ public class ComputeShaderPrograms {
 	public static final ResourceLocation CORE_POS_COLOR_VERTEX_TRANSFORM_KEY			= ResourceLocationUtils.create("core_pos_color_vertex_transform");
 	public static final ResourceLocation CORE_POS_TEX_VERTEX_TRANSFORM_KEY				= ResourceLocationUtils.create("core_pos_tex_vertex_transform");
 	public static final ResourceLocation CORE_POS_TEX_COLOR_VERTEX_TRANSFORM_KEY		= ResourceLocationUtils.create("core_pos_tex_color_vertex_transform");
+	public static final ResourceLocation CORE_POS_COLOR_TEX_VERTEX_TRANSFORM_KEY		= ResourceLocationUtils.create("core_pos_color_tex_vertex_transform");
 	public static final ResourceLocation CORE_POS_COLOR_TEX_LIGHT_VERTEX_TRANSFORM_KEY	= ResourceLocationUtils.create("core_pos_color_tex_light_vertex_transform");
 	public static final ResourceLocation CORE_PASS_THROUGH_QUAD_CULLING_KEY				= ResourceLocationUtils.create("core_pass_through_quad_culling");
 	public static final ResourceLocation CORE_PASS_THROUGH_TRIANGLE_CULLING_KEY			= ResourceLocationUtils.create("core_pass_through_triangle_culling");
@@ -32,6 +33,7 @@ public class ComputeShaderPrograms {
 	public static final ResourceLocation CORE_POS_COLOR_MESH_UPLOADING_KEY				= ResourceLocationUtils.create("core_pos_color_mesh_uploading");
 	public static final ResourceLocation CORE_POS_TEX_MESH_UPLOADING_KEY				= ResourceLocationUtils.create("core_pos_tex_mesh_uploading");
 	public static final ResourceLocation CORE_POS_TEX_COLOR_MESH_UPLOADING_KEY			= ResourceLocationUtils.create("core_pos_tex_color_mesh_uploading");
+	public static final ResourceLocation CORE_POS_COLOR_TEX_MESH_UPLOADING_KEY			= ResourceLocationUtils.create("core_pos_color_tex_mesh_uploading");
 	public static final ResourceLocation CORE_POS_COLOR_TEX_LIGHT_MESH_UPLOADING_KEY	= ResourceLocationUtils.create("core_pos_color_tex_light_mesh_uploading");
 
 	@SubscribeEvent
@@ -69,6 +71,12 @@ public class ComputeShaderPrograms {
 		event.loadComputeShader(
 				CORE_POS_TEX_COLOR_VERTEX_TRANSFORM_KEY,
 				ResourceLocationUtils	.create("shaders/core/transform/pos_tex_color_vertex_transform_shader.compute"),
+				BarrierFlags			.SHADER_STORAGE
+		);
+
+		event.loadComputeShader(
+				CORE_POS_COLOR_TEX_VERTEX_TRANSFORM_KEY,
+				ResourceLocationUtils	.create("shaders/core/transform/pos_color_tex_vertex_transform_shader.compute"),
 				BarrierFlags			.SHADER_STORAGE
 		);
 
@@ -125,6 +133,12 @@ public class ComputeShaderPrograms {
 		event.loadComputeShader(
 				CORE_POS_TEX_COLOR_MESH_UPLOADING_KEY,
 				ResourceLocationUtils	.create("shaders/core/uploading/pos_tex_color_mesh_uploading_shader.compute"),
+				BarrierFlags			.SHADER_STORAGE
+		);
+
+		event.loadComputeShader(
+				CORE_POS_COLOR_TEX_MESH_UPLOADING_KEY,
+				ResourceLocationUtils	.create("shaders/core/uploading/pos_color_tex_mesh_uploading_shader.compute"),
 				BarrierFlags			.SHADER_STORAGE
 		);
 

@@ -69,6 +69,7 @@ public class InventoryScreenMixin {
 			CoreBuffers.POS_COLOR			.prepareBuffers	();
 			CoreBuffers.POS_TEX				.prepareBuffers	();
 			CoreBuffers.POS_TEX_COLOR		.prepareBuffers	();
+			CoreBuffers.POS_COLOR_TEX		.prepareBuffers	();
 			CoreBuffers.POS_COLOR_TEX_LIGHT	.prepareBuffers	();
 			CoreStates						.restoreBuffers	();
 
@@ -78,6 +79,7 @@ public class InventoryScreenMixin {
 			CoreBuffers.POS_COLOR			.drawBuffers	(LayerDrawType.ALL);
 			CoreBuffers.POS_TEX				.drawBuffers	(LayerDrawType.ALL);
 			CoreBuffers.POS_TEX_COLOR		.drawBuffers	(LayerDrawType.ALL);
+			CoreBuffers.POS_COLOR_TEX		.drawBuffers	(LayerDrawType.ALL);
 			CoreBuffers.POS_COLOR_TEX_LIGHT	.drawBuffers	(LayerDrawType.ALL);
 
 			CoreBuffers.ENTITY				.clearBuffers	();
@@ -86,6 +88,7 @@ public class InventoryScreenMixin {
 			CoreBuffers.POS_COLOR			.clearBuffers	();
 			CoreBuffers.POS_TEX				.clearBuffers	();
 			CoreBuffers.POS_TEX_COLOR		.clearBuffers	();
+			CoreBuffers.POS_COLOR_TEX		.clearBuffers	();
 			CoreBuffers.POS_COLOR_TEX_LIGHT	.clearBuffers	();
 		}
 	}

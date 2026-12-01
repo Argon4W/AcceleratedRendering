@@ -88,10 +88,14 @@ public class LevelRendererMixin {
 
 		CoreStates							.recordBuffers	();
 		CoreBuffers.POS_TEX_COLOR_OUTLINE	.prepareBuffers	();
+		CoreBuffers.POS_COLOR_TEX_OUTLINE	.prepareBuffers	();
 		CoreStates							.restoreBuffers	();
 
 		CoreBuffers.POS_TEX_COLOR_OUTLINE	.drawBuffers	(LayerDrawType.ALL);
+		CoreBuffers.POS_COLOR_TEX_OUTLINE	.drawBuffers	(LayerDrawType.ALL);
+
 		CoreBuffers.POS_TEX_COLOR_OUTLINE	.clearBuffers	();
+		CoreBuffers.POS_COLOR_TEX_OUTLINE	.clearBuffers	();
 	}
 
 	@WrapOperation(
@@ -113,6 +117,7 @@ public class LevelRendererMixin {
 		CoreBuffers.POS_COLOR			.prepareBuffers	();
 		CoreBuffers.POS_TEX				.prepareBuffers	();
 		CoreBuffers.POS_TEX_COLOR		.prepareBuffers	();
+		CoreBuffers.POS_COLOR_TEX		.prepareBuffers	();
 		CoreBuffers.POS_COLOR_TEX_LIGHT	.prepareBuffers	();
 		CoreStates						.restoreBuffers	();
 
@@ -122,6 +127,7 @@ public class LevelRendererMixin {
 		CoreBuffers.POS_COLOR			.drawBuffers	(LayerDrawType.ALL);
 		CoreBuffers.POS_TEX				.drawBuffers	(LayerDrawType.ALL);
 		CoreBuffers.POS_TEX_COLOR		.drawBuffers	(LayerDrawType.ALL);
+		CoreBuffers.POS_COLOR_TEX		.drawBuffers	(LayerDrawType.ALL);
 		CoreBuffers.POS_COLOR_TEX_LIGHT	.drawBuffers	(LayerDrawType.ALL);
 
 		CoreBuffers.ENTITY				.clearBuffers	();
@@ -130,6 +136,7 @@ public class LevelRendererMixin {
 		CoreBuffers.POS_COLOR			.clearBuffers	();
 		CoreBuffers.POS_TEX				.clearBuffers	();
 		CoreBuffers.POS_TEX_COLOR		.clearBuffers	();
+		CoreBuffers.POS_COLOR_TEX		.clearBuffers	();
 		CoreBuffers.POS_COLOR_TEX_LIGHT	.clearBuffers	();
 
 		original.call(instance);
@@ -150,6 +157,7 @@ public class LevelRendererMixin {
 		CoreBuffers.POS_COLOR			.delete();
 		CoreBuffers.POS_TEX				.delete();
 		CoreBuffers.POS_TEX_COLOR		.delete();
+		CoreBuffers.POS_COLOR_TEX		.delete();
 		CoreBuffers.POS_COLOR_TEX_LIGHT	.delete();
 		CoreStates						.delete();
 		GuiBatchingController.INSTANCE	.delete();

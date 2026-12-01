@@ -55,6 +55,7 @@ public class LevelRendererMixin {
 		CoreBuffers.POS_COLOR			.prepareBuffers	();
 		CoreBuffers.POS_TEX				.prepareBuffers	();
 		CoreBuffers.POS_TEX_COLOR		.prepareBuffers	();
+		CoreBuffers.POS_COLOR_TEX		.prepareBuffers	();
 		CoreBuffers.POS_COLOR_TEX_LIGHT	.prepareBuffers	();
 		CoreStates						.restoreBuffers	();
 
@@ -64,6 +65,7 @@ public class LevelRendererMixin {
 		CoreBuffers.POS_COLOR			.drawBuffers	(LayerDrawType.ALL);
 		CoreBuffers.POS_TEX				.drawBuffers	(LayerDrawType.ALL);
 		CoreBuffers.POS_TEX_COLOR		.drawBuffers	(LayerDrawType.ALL);
+		CoreBuffers.POS_COLOR_TEX		.drawBuffers	(LayerDrawType.ALL);
 		CoreBuffers.POS_COLOR_TEX_LIGHT	.drawBuffers	(LayerDrawType.ALL);
 
 		CoreBuffers.ENTITY				.clearBuffers	();
@@ -72,6 +74,7 @@ public class LevelRendererMixin {
 		CoreBuffers.POS_COLOR			.clearBuffers	();
 		CoreBuffers.POS_TEX				.clearBuffers	();
 		CoreBuffers.POS_TEX_COLOR		.clearBuffers	();
+		CoreBuffers.POS_COLOR_TEX		.clearBuffers	();
 		CoreBuffers.POS_COLOR_TEX_LIGHT	.clearBuffers	();
 	}
 
@@ -105,6 +108,7 @@ public class LevelRendererMixin {
 		CoreBuffers.POS_COLOR			.prepareBuffers	();
 		CoreBuffers.POS_TEX				.prepareBuffers	();
 		CoreBuffers.POS_TEX_COLOR		.prepareBuffers	();
+		CoreBuffers.POS_COLOR_TEX		.prepareBuffers	();
 		CoreBuffers.POS_COLOR_TEX_LIGHT	.prepareBuffers	();
 		CoreStates						.restoreBuffers	();
 
@@ -114,6 +118,7 @@ public class LevelRendererMixin {
 		CoreBuffers.POS_COLOR			.drawBuffers	(LayerDrawType.OPAQUE);
 		CoreBuffers.POS_TEX				.drawBuffers	(LayerDrawType.OPAQUE);
 		CoreBuffers.POS_TEX_COLOR		.drawBuffers	(LayerDrawType.OPAQUE);
+		CoreBuffers.POS_COLOR_TEX		.drawBuffers	(LayerDrawType.OPAQUE);
 		CoreBuffers.POS_COLOR_TEX_LIGHT	.drawBuffers	(LayerDrawType.OPAQUE);
 	}
 
@@ -147,6 +152,7 @@ public class LevelRendererMixin {
 		CoreBuffers.POS_COLOR			.drawBuffers	(LayerDrawType.TRANSLUCENT);
 		CoreBuffers.POS_TEX				.drawBuffers	(LayerDrawType.TRANSLUCENT);
 		CoreBuffers.POS_TEX_COLOR		.drawBuffers	(LayerDrawType.TRANSLUCENT);
+		CoreBuffers.POS_COLOR_TEX		.drawBuffers	(LayerDrawType.TRANSLUCENT);
 		CoreBuffers.POS_COLOR_TEX_LIGHT	.drawBuffers	(LayerDrawType.TRANSLUCENT);
 
 		CoreBuffers.ENTITY				.clearBuffers	();
@@ -155,6 +161,7 @@ public class LevelRendererMixin {
 		CoreBuffers.POS_COLOR			.clearBuffers	();
 		CoreBuffers.POS_TEX				.clearBuffers	();
 		CoreBuffers.POS_TEX_COLOR		.clearBuffers	();
+		CoreBuffers.POS_COLOR_TEX		.clearBuffers	();
 		CoreBuffers.POS_COLOR_TEX_LIGHT	.clearBuffers	();
 	}
 
@@ -190,6 +197,7 @@ public class LevelRendererMixin {
 		IrisCompatBuffers.POS_COLOR_HAND			.delete();
 		IrisCompatBuffers.POS_TEX_HAND				.delete();
 		IrisCompatBuffers.POS_TEX_COLOR_HAND		.delete();
+		IrisCompatBuffers.POS_COLOR_TEX_HAND		.delete();
 		IrisCompatBuffers.POS_COLOR_TEX_LIGHT_HAND	.delete();
 	}
 }

@@ -12,6 +12,7 @@ public class IrisCompatBuffers {
 	public static final AcceleratedBufferSource GLYPH_SHADOW				= new AcceleratedBufferSource(IBufferEnvironment.Presets.POS_COLOR_TEX_LIGHT);
 	public static final AcceleratedBufferSource POS_TEX_SHADOW				= new AcceleratedBufferSource(IBufferEnvironment.Presets.POS_TEX);
 	public static final AcceleratedBufferSource POS_TEX_COLOR_SHADOW		= new AcceleratedBufferSource(IBufferEnvironment.Presets.POS_TEX_COLOR);
+	public static final AcceleratedBufferSource POS_COLOR_TEX_SHADOW		= new AcceleratedBufferSource(IBufferEnvironment.Presets.POS_COLOR_TEX);
 
 	public static final AcceleratedBufferSource BLOCK_HAND					= new AcceleratedBufferSource(IBufferEnvironment.Presets.BLOCK);
 	public static final AcceleratedBufferSource ENTITY_HAND					= new AcceleratedBufferSource(IBufferEnvironment.Presets.ENTITY);
@@ -19,6 +20,7 @@ public class IrisCompatBuffers {
 	public static final AcceleratedBufferSource	POS_COLOR_HAND				= new AcceleratedBufferSource(IBufferEnvironment.Presets.POS_COLOR);
 	public static final AcceleratedBufferSource POS_TEX_HAND				= new AcceleratedBufferSource(IBufferEnvironment.Presets.POS_TEX);
 	public static final AcceleratedBufferSource POS_TEX_COLOR_HAND			= new AcceleratedBufferSource(IBufferEnvironment.Presets.POS_TEX_COLOR);
+	public static final AcceleratedBufferSource POS_COLOR_TEX_HAND			= new AcceleratedBufferSource(IBufferEnvironment.Presets.POS_COLOR_TEX);
 	public static final AcceleratedBufferSource POS_COLOR_TEX_LIGHT_HAND	= new AcceleratedBufferSource(IBufferEnvironment.Presets.POS_COLOR_TEX_LIGHT);
 
 	public static final AcceleratedBufferSources HAND = AcceleratedBufferSources
@@ -30,6 +32,7 @@ public class IrisCompatBuffers {
 			.source	(IrisCompatBuffers	.POS_TEX_HAND)
 			.source	(IrisCompatBuffers	.POS_TEX_COLOR_HAND)
 			.source	(IrisCompatBuffers	.POS_COLOR_TEX_LIGHT_HAND)
+			.source	(IrisCompatBuffers	.POS_COLOR_TEX_HAND)
 			.mode	(VertexFormat.Mode	.QUADS)
 			.mode	(VertexFormat.Mode	.TRIANGLES)
 			.build	();
@@ -41,6 +44,7 @@ public class IrisCompatBuffers {
 			.source	(IrisCompatBuffers.GLYPH_SHADOW)
 			.source	(IrisCompatBuffers.POS_TEX_SHADOW)
 			.source	(IrisCompatBuffers.POS_TEX_COLOR_SHADOW)
+			.source	(IrisCompatBuffers.POS_COLOR_TEX_SHADOW)
 			.mode	(VertexFormat.Mode.QUADS)
 			.mode	(VertexFormat.Mode.TRIANGLES)
 			.build	();

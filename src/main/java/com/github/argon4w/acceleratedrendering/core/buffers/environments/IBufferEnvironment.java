@@ -39,6 +39,7 @@ public interface IBufferEnvironment {
 		public static final IBufferEnvironment POS_COLOR			= new VanillaBufferEnvironment(DefaultVertexFormat.POSITION_COLOR,				ComputeShaderPrograms.CORE_POS_COLOR_MESH_UPLOADING_KEY,			ComputeShaderPrograms.CORE_POS_COLOR_VERTEX_TRANSFORM_KEY);
 		public static final IBufferEnvironment POS_TEX				= new VanillaBufferEnvironment(DefaultVertexFormat.POSITION_TEX,				ComputeShaderPrograms.CORE_POS_TEX_MESH_UPLOADING_KEY,				ComputeShaderPrograms.CORE_POS_TEX_VERTEX_TRANSFORM_KEY);
 		public static final IBufferEnvironment POS_TEX_COLOR		= new VanillaBufferEnvironment(DefaultVertexFormat.POSITION_TEX_COLOR,			ComputeShaderPrograms.CORE_POS_TEX_COLOR_MESH_UPLOADING_KEY,		ComputeShaderPrograms.CORE_POS_TEX_COLOR_VERTEX_TRANSFORM_KEY);
+		public static final IBufferEnvironment POS_COLOR_TEX		= new VanillaBufferEnvironment(DefaultVertexFormat.POSITION_COLOR_TEX,			ComputeShaderPrograms.CORE_POS_COLOR_TEX_MESH_UPLOADING_KEY,		ComputeShaderPrograms.CORE_POS_COLOR_TEX_VERTEX_TRANSFORM_KEY);
 		public static final IBufferEnvironment POS_COLOR_TEX_LIGHT	= new VanillaBufferEnvironment(DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP,	ComputeShaderPrograms.CORE_POS_COLOR_TEX_LIGHT_MESH_UPLOADING_KEY,	ComputeShaderPrograms.CORE_POS_COLOR_TEX_LIGHT_VERTEX_TRANSFORM_KEY);
 	}
 }
