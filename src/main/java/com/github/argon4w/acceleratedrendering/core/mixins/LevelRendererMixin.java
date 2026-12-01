@@ -141,17 +141,18 @@ public class LevelRendererMixin {
 			return;
 		}
 
-		CoreBuffers.ENTITY				.delete();
-		CoreBuffers.BLOCK				.delete();
-		CoreBuffers.POS					.delete();
-		CoreBuffers.POS_COLOR			.delete();
-		CoreBuffers.POS_TEX				.delete();
-		CoreBuffers.POS_TEX_COLOR		.delete();
-		CoreBuffers.POS_COLOR_TEX_LIGHT	.delete();
-		CoreStates						.delete();
-		GuiBatchingController.INSTANCE	.delete();
-		ComputeShaderProgramLoader		.delete();
-		ServerMesh.Builder.INSTANCE		.delete();
-		ClientMesh.Builder.INSTANCE		.delete();
+		CoreBuffers.ENTITY					.delete();
+		CoreBuffers.BLOCK					.delete();
+		CoreBuffers.POS						.delete();
+		CoreBuffers.POS_COLOR				.delete();
+		CoreBuffers.POS_TEX					.delete();
+		CoreBuffers.POS_TEX_COLOR			.delete();
+		CoreBuffers.POS_COLOR_TEX_LIGHT		.delete();
+		CoreBuffers.POS_TEX_COLOR_OUTLINE	.delete();
+		CoreStates							.delete();
+		GuiBatchingController.INSTANCE		.delete();
+		ComputeShaderProgramLoader			.delete();
+		ServerMesh.Builder.INSTANCE			.delete();
+		ClientMesh.Builder.INSTANCE			.delete();
 	}
 }
