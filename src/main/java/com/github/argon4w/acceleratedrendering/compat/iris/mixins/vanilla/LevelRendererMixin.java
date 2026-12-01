@@ -190,6 +190,7 @@ public class LevelRendererMixin {
 		IrisCompatBuffers.GLYPH_SHADOW				.delete();
 		IrisCompatBuffers.POS_TEX_SHADOW			.delete();
 		IrisCompatBuffers.POS_TEX_COLOR_SHADOW		.delete();
+		IrisCompatBuffers.POS_COLOR_TEX_SHADOW		.delete();
 
 		IrisCompatBuffers.ENTITY_HAND				.delete();
 		IrisCompatBuffers.BLOCK_HAND				.delete();

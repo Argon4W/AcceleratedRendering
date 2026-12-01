@@ -79,6 +79,7 @@ public class ShadowRendererMixin {
 		IrisCompatBuffers.GLYPH_SHADOW			.prepareBuffers	();
 		IrisCompatBuffers.POS_TEX_SHADOW		.prepareBuffers	();
 		IrisCompatBuffers.POS_TEX_COLOR_SHADOW	.prepareBuffers	();
+		IrisCompatBuffers.POS_COLOR_TEX_SHADOW	.prepareBuffers	();
 		CoreStates								.restoreBuffers	();
 
 		IrisCompatBuffers.BLOCK_SHADOW			.drawBuffers	(LayerDrawType.ALL);
@@ -86,11 +87,13 @@ public class ShadowRendererMixin {
 		IrisCompatBuffers.GLYPH_SHADOW			.drawBuffers	(LayerDrawType.ALL);
 		IrisCompatBuffers.POS_TEX_SHADOW		.drawBuffers	(LayerDrawType.ALL);
 		IrisCompatBuffers.POS_TEX_COLOR_SHADOW	.drawBuffers	(LayerDrawType.ALL);
+		IrisCompatBuffers.POS_COLOR_TEX_SHADOW	.drawBuffers	(LayerDrawType.ALL);
 
 		IrisCompatBuffers.BLOCK_SHADOW			.clearBuffers	();
 		IrisCompatBuffers.ENTITY_SHADOW			.clearBuffers	();
 		IrisCompatBuffers.GLYPH_SHADOW			.clearBuffers	();
 		IrisCompatBuffers.POS_TEX_SHADOW		.clearBuffers	();
 		IrisCompatBuffers.POS_TEX_COLOR_SHADOW	.clearBuffers	();
+		IrisCompatBuffers.POS_COLOR_TEX_SHADOW	.clearBuffers	();
 	}
 }
