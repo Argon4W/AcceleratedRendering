@@ -78,11 +78,11 @@ public class RenderTypeUtils {
 		}
 
 		if (hasDepth(renderType)) {
-			return null;
+			return renderType;
 		}
 
 		if (!(renderType instanceof RenderType.CompositeRenderType composite)) {
-			return null;
+			return renderType;
 		}
 
 		var result = WITH_DEPTH_CACHE.get(renderType);

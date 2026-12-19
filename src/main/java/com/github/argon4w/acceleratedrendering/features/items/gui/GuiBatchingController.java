@@ -3,7 +3,6 @@ package com.github.argon4w.acceleratedrendering.features.items.gui;
 import com.github.argon4w.acceleratedrendering.core.CoreBuffers;
 import com.github.argon4w.acceleratedrendering.core.CoreFeature;
 import com.github.argon4w.acceleratedrendering.core.CoreStates;
-import com.github.argon4w.acceleratedrendering.core.backends.states.IBindingState;
 import com.github.argon4w.acceleratedrendering.core.buffers.accelerated.builders.BufferSourceExtension;
 import com.github.argon4w.acceleratedrendering.core.buffers.accelerated.builders.VertexConsumerExtension;
 import com.github.argon4w.acceleratedrendering.core.buffers.accelerated.layers.LayerDrawType;
@@ -16,8 +15,6 @@ import com.github.argon4w.acceleratedrendering.features.items.gui.renderers.Acce
 import com.github.argon4w.acceleratedrendering.features.items.gui.renderers.AcceleratedFillRenderer;
 import com.github.argon4w.acceleratedrendering.features.items.gui.renderers.AcceleratedGradientRenderer;
 import com.mojang.blaze3d.platform.Lighting;
-import it.unimi.dsi.fastutil.floats.Float2ReferenceAVLTreeMap;
-import it.unimi.dsi.fastutil.floats.Float2ReferenceSortedMap;
 import it.unimi.dsi.fastutil.objects.ReferenceArrayList;
 import lombok.Getter;
 import lombok.experimental.ExtensionMethod;
@@ -25,19 +22,28 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipPositioner;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.client.ItemDecoratorHandler;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+import org.lwjgl.system.MemoryStack;
 
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.TreeMap;
 
+import static org.lwjgl.opengl.GL46.*;
 
 @ExtensionMethod({
 		VertexConsumerExtension	.class,
@@ -46,35 +52,14 @@ import java.util.List;
 })
 public class GuiBatchingController {
 
-	public static	final	GuiBatchingController			INSTANCE	= new GuiBatchingController();
-	public static	final	float							DELTA		= 1e-6f;
+	public static	final GuiBatchingController	INSTANCE	= new GuiBatchingController();
 
-	private			final	IBindingState					scissor1;
-	private			final	IBindingState					scissor2;
-	private			final	List<BlitDrawContext>			blitDrawContexts;
-	private			final	List<IStringDrawContext>		stringDrawContexts;
-	private			final	List<DecoratorDrawContext>		decoratorDrawContexts;
-	private			final	List<FillDrawContext>			fillDrawContexts;
-	private			final	List<HighlightDrawContext>		highlightDrawContexts;
-	private			final	List<GradientDrawContext>		gradientDrawContexts;
-	private			final	List<ItemDrawContext>			flatItemDrawContexts;
-	private			final	List<ItemDrawContext>			blockItemDrawContexts;
-	private			final	List<TooltipDrawContext>		tooltipDrawContexts;
-	private			final	Float2ReferenceSortedMap<Layer>	depthLayers;
+	private			final HashMap<Range, Batch>	rangeBatches;
+	private			final TreeMap<Float, Layer>	depthLayers;
 
 	private GuiBatchingController() {
-		this.scissor1				= CoreFeature.createScissorState	();
-		this.scissor2				= CoreFeature.createScissorState	();
-		this.blitDrawContexts		= new ReferenceArrayList		<>	();
-		this.stringDrawContexts		= new ReferenceArrayList		<>	();
-		this.decoratorDrawContexts	= new ReferenceArrayList		<>	();
-		this.fillDrawContexts		= new ReferenceArrayList		<>	();
-		this.highlightDrawContexts	= new ReferenceArrayList		<>	();
-		this.gradientDrawContexts	= new ReferenceArrayList		<>	();
-		this.flatItemDrawContexts	= new ReferenceArrayList		<>	();
-		this.blockItemDrawContexts	= new ReferenceArrayList		<>	();
-		this.tooltipDrawContexts	= new ReferenceArrayList		<>	();
-		this.depthLayers			= new Float2ReferenceAVLTreeMap	<>	();
+		this.rangeBatches	= new LinkedHashMap	<>();
+		this.depthLayers	= new TreeMap		<>();
 	}
 
 	public boolean startBatching(GuiGraphics graphics) {
@@ -85,9 +70,9 @@ public class GuiBatchingController {
 				&&	AcceleratedItemRenderingFeature				.shouldUseGuiItemBatching			()
 				&&	CoreFeature									.isLoaded							()
 				&&	CoreFeature									.shouldForceAccelerateTranslucent	()
+				&& !CoreFeature									.isGuiBatching						()
 		) {
-			CoreFeature	.setGuiBatching	();
-			scissor1	.capture		(graphics);
+			CoreFeature.setGuiBatching();
 
 			return true;
 		}
@@ -95,236 +80,298 @@ public class GuiBatchingController {
 		return false;
 	}
 
-	public float flushBatching(GuiGraphics graphics) {
-		return flushBatching(graphics, true);
-	}
-
 	@SuppressWarnings("UnstableApiUsage")
-	public float flushBatching(GuiGraphics graphics, boolean restoreScissor) {
+	public float flushBatching(GuiGraphics graphics) {
 		if (CoreFeature.isGuiBatching()) {
+			CoreFeature.resetGuiBatching();
+
+			if (depthLayers.isEmpty()) {
+				return 0.0f;
+			}
+
 			var itemRenderer	= Minecraft.getInstance()	.getItemRenderer();
 			var bufferSource	= graphics					.bufferSource	();
 			var poseStack		= graphics					.pose			();
-			var offset			= 0.0f;
-
-			CoreFeature.resetGuiBatching();
-			CoreFeature.setRenderingGui	();
+			var lastShift		= 0.0f;
 
 			for (var depthLayer : depthLayers.values()) {
-				var layerElements	= depthLayer	.getLayerElements	();
-				var layerDepth		= depthLayer	.getLayerDepth		();
-				var layerNext		= depthLayers	.tailMap			(layerDepth + DELTA);
-				var depth			= 0.0f;
+				var layerElements	= depthLayer	.getLayerItems	();
+				var layerDepth		= depthLayer	.getLayerDepth	();
+				var upperDepth		= depthLayers	.higherKey		(layerDepth);
+				var offset			= 0.0f;
 				var step			= 0.1f;
 
-				if (!layerNext.isEmpty()) {
-					step = 1.0f / layerNext.firstEntry().getValue().getLayerElements().size();
+				if (upperDepth != null) {
+					step = (upperDepth - layerDepth) / layerElements.size();
 				}
 
 				for (var element : layerElements) {
 					element.transform().translateLocal(
 							0.0f,
 							0.0f,
-							depth
+							lastShift + offset
 					);
 
-					depth += step;
+					offset += step;
 				}
 
-				offset = layerDepth + depth;
+				lastShift += depthLayer.getLayerRange();
 			}
 
-			for (int index = 0, size = blitDrawContexts.size(); index < size; index ++) {
-				var context = blitDrawContexts.get(index);
+			var flushRange = Range.capture();
 
-				var extension = graphics.bufferSource().getBuffer(GuiRenderTypes.blit(context.atlasLocation())).getAccelerated();
+			for (var batch : rangeBatches.values()) {
+				CoreFeature.setRenderingGui();
 
-				if (extension.isAccelerated()) {
-					extension.doRender(
-							AcceleratedBlitRenderer.INSTANCE,
-							context,
-							context.transform	(),
-							context.normal		(),
-							context.blitLight	(),
-							context.blitOverlay	(),
-							context.blitColor	()
+				var range						= batch.getRange					();
+				var entityDrawContexts			= batch.getEntityDrawContexts		();
+				var entityFollowDrawContexts	= batch.getEntityFollowDrawContexts	();
+				var blitDrawContexts			= batch.getBlitDrawContexts			();
+				var fillDrawContexts			= batch.getFillDrawContexts			();
+				var gradientDrawContexts		= batch.getGradientDrawContexts		();
+				var stringDrawContexts			= batch.getStringDrawContexts		();
+				var flatItemDrawContexts		= batch.getFlatItemDrawContexts		();
+				var blockItemDrawContexts		= batch.getBlockItemDrawContexts	();
+				var decoratorDrawContexts		= batch.getDecoratorDrawContexts	();
+				var highlightDrawContexts		= batch.getHighlightDrawContexts	();
+				var tooltipDrawContexts			= batch.getTooltipDrawContexts		();
+
+				range.set();
+
+				CoreFeature.forceSetDefaultLayer				(10000);
+				CoreFeature.forceSetDefaultLayerBeforeFunction	(Lighting::setupForEntityInInventory);
+				CoreFeature.forceSetDefaultLayerAfterFunction	(Lighting::setupFor3DItems);
+
+				for (int index = 0, size = entityDrawContexts.size(); index < size; index ++) {
+					var context = entityDrawContexts.get(index);
+
+					poseStack.pushPose();
+					poseStack.withPose(context.transform(), context.normal());
+
+					InventoryScreen.renderEntityInInventory(
+							graphics,
+							context.x					(),
+							context.y					(),
+							context.scale				(),
+							context.translate			(),
+							context.pose				(),
+							context.cameraOrientation	(),
+							context.entity				()
 					);
+
+					poseStack.popPose();
 				}
-			}
 
-			for (int index = 0, size = fillDrawContexts.size(); index < size; index ++) {
-				var context = fillDrawContexts.get(index);
+				for (int index = 0, size = entityFollowDrawContexts.size(); index < size; index ++) {
+					var context = entityFollowDrawContexts.get(index);
 
-				var extension = graphics.bufferSource().getBuffer(context.renderType()).getAccelerated();
+					poseStack.pushPose();
+					poseStack.withPose(context.transform(), context.normal());
 
-				if (extension.isAccelerated()) {
-					extension.doRender(
-							AcceleratedFillRenderer.INSTANCE,
-							context,
-							context.transform	(),
-							context.normal		(),
-							context.light		(),
-							context.overlay		(),
+					InventoryScreen.renderEntityInInventoryFollowsAngle(
+							graphics,
+							context.x1				(),
+							context.y1				(),
+							context.x2				(),
+							context.y2				(),
+							context.scale			(),
+							context.yOffset			(),
+							context.angleXComponent	(),
+							context.angleYComponent	(),
+							context.entity			()
+					);
+
+					poseStack.popPose();
+				}
+
+				CoreFeature.resetDefaultLayer				();
+				CoreFeature.resetDefaultLayerBeforeFunction	();
+				CoreFeature.resetDefaultLayerAfterFunction	();
+
+				for (int index = 0, size = blitDrawContexts.size(); index < size; index ++) {
+					var context = blitDrawContexts.get(index);
+
+					var extension = graphics.bufferSource().getBuffer(GuiRenderTypes.blit(context.atlasLocation())).getAccelerated();
+
+					if (extension.isAccelerated()) {
+						extension.doRender(
+								AcceleratedBlitRenderer.INSTANCE,
+								context,
+								context.transform	(),
+								context.normal		(),
+								context.blitLight	(),
+								context.blitOverlay	(),
+								context.blitColor	()
+						);
+					}
+				}
+
+				for (int index = 0, size = fillDrawContexts.size(); index < size; index ++) {
+					var context = fillDrawContexts.get(index);
+
+					var extension = graphics.bufferSource().getBuffer(context.renderType()).getAccelerated();
+
+					if (extension.isAccelerated()) {
+						extension.doRender(
+								AcceleratedFillRenderer.INSTANCE,
+								context,
+								context.transform	(),
+								context.normal		(),
+								context.light		(),
+								context.overlay		(),
+								context.color		()
+						);
+					}
+				}
+
+				for (int index = 0, size = gradientDrawContexts.size(); index < size; index ++) {
+					var context = gradientDrawContexts.get(index);
+
+					var extension = graphics.bufferSource().getBuffer(context.renderType()).getAccelerated();
+
+					if (extension.isAccelerated()) {
+						extension.doRender(
+								AcceleratedGradientRenderer.INSTANCE,
+								context,
+								context.transform	(),
+								context.normal		(),
+								context.light		(),
+								context.overlay		(),
+								-1
+						);
+					}
+				}
+
+				for (int index = 0, size = stringDrawContexts.size(); index < size; index ++) {
+					stringDrawContexts.get(index).drawString(graphics.bufferSource());
+				}
+
+				Lighting	.setupForFlatItems					();
+				CoreFeature	.forceSetDefaultLayer				(1);
+				CoreFeature	.forceSetDefaultLayerBeforeFunction	(Lighting::setupForFlatItems);
+				CoreFeature	.forceSetDefaultLayerAfterFunction	(Lighting::setupFor3DItems);
+
+				for (int index = 0, size = flatItemDrawContexts.size(); index < size; index ++) {
+					var context = flatItemDrawContexts.get(index);
+
+					poseStack.pushPose();
+					poseStack.withPose(context.transform(), context.normal());
+
+					itemRenderer.render(
+							context.itemStack		(),
+							context.displayContext	(),
+							context.leftHand		(),
+							poseStack,
+							bufferSource,
+							context.combinedLight	(),
+							context.combinedOverlay	(),
+							context.bakedModel		()
+					);
+
+					poseStack.popPose();
+				}
+
+				graphics	.flush							();
+				Lighting	.setupFor3DItems				();
+				CoreFeature	.resetDefaultLayer				();
+				CoreFeature	.resetDefaultLayerBeforeFunction();
+				CoreFeature	.resetDefaultLayerAfterFunction	();
+
+				for (int index = 0, size = blockItemDrawContexts.size(); index < size; index ++) {
+					var context = blockItemDrawContexts.get(index);
+
+					poseStack.pushPose();
+					poseStack.withPose(context.transform(), context.normal());
+
+					itemRenderer.render(
+							context.itemStack		(),
+							context.displayContext	(),
+							context.leftHand		(),
+							poseStack,
+							bufferSource,
+							context.combinedLight	(),
+							context.combinedOverlay	(),
+							context.bakedModel		()
+					);
+
+					poseStack.popPose();
+				}
+
+				CoreFeature	.resetRenderingGui	();
+				graphics	.flush				();
+				drawAllBuffers					();
+
+				for (int index = 0, size = decoratorDrawContexts.size(); index < size; index ++) {
+					var context = decoratorDrawContexts.get(index);
+
+					poseStack.pushPose();
+					poseStack.withPose(context.transform(), context.normal());
+
+					context.handler().render(
+							graphics,
+							context.font	(),
+							context.stack	(),
+							context.xOffset	(),
+							context.yOffset	()
+					);
+
+					graphics.pose().popPose();
+				}
+
+				for (int index = 0, size = highlightDrawContexts.size(); index < size; index ++) {
+					var context = highlightDrawContexts.get(index);
+
+					poseStack.pushPose();
+					poseStack.withPose(context.transform(), context.normal());
+
+					AbstractContainerScreen.renderSlotHighlight(
+							graphics,
+							context.highlightX	(),
+							context.highlightY	(),
+							context.blitOffset	(),
 							context.color		()
 					);
+
+					graphics.pose().popPose();
 				}
-			}
 
-			for (int index = 0, size = gradientDrawContexts.size(); index < size; index ++) {
-				var context = gradientDrawContexts.get(index);
+				for (int index = 0, size = tooltipDrawContexts.size(); index < size; index ++) {
+					var context = tooltipDrawContexts.get(index);
 
-				var extension = graphics.bufferSource().getBuffer(context.renderType()).getAccelerated();
+					poseStack.pushPose();
+					poseStack.withPose(context.transform(), context.normal());
 
-				if (extension.isAccelerated()) {
-					extension.doRender(
-							AcceleratedGradientRenderer.INSTANCE,
-							context,
-							context.transform	(),
-							context.normal		(),
-							context.light		(),
-							context.overlay		(),
-							-1
+					graphics.renderTooltipInternal(
+							context.font				(),
+							context.components			(),
+							context.mouseX				(),
+							context.mouseY				(),
+							context.tooltipPositioner	()
 					);
+
+					poseStack.popPose();
 				}
+
+				batch.reset();
 			}
 
-			for (int index = 0, size = stringDrawContexts.size(); index < size; index ++) {
-				stringDrawContexts.get(index).drawString(graphics.bufferSource());
-			}
+			var lastLayer = depthLayers.lastEntry().getValue();
 
-			if (restoreScissor) {
-				scissor2.capture(graphics);
-				scissor1.restore();
-			}
+			var depthOffset =	lastLayer.getLayerDepth() +
+								lastLayer.getLayerItems().size() * 0.1f +
+								lastShift;
 
-			Lighting	.setupForFlatItems					();
-			CoreFeature	.forceSetDefaultLayer				(1);
-			CoreFeature	.forceSetDefaultLayerBeforeFunction	(Lighting::setupForFlatItems);
-			CoreFeature	.forceSetDefaultLayerAfterFunction	(Lighting::setupFor3DItems);
+			rangeBatches.clear	();
+			depthLayers	.clear	();
+			flushRange	.set	();
 
-			for (int index = 0, size = flatItemDrawContexts.size(); index < size; index ++) {
-				var context = flatItemDrawContexts.get(index);
-
-				poseStack.pushPose	();
-				poseStack.setPose	(context.transform(), context.normal());
-
-				itemRenderer.render(
-						context.itemStack		(),
-						context.displayContext	(),
-						context.leftHand		(),
-						poseStack,
-						bufferSource,
-						context.combinedLight	(),
-						context.combinedOverlay	(),
-						context.bakedModel		()
-				);
-
-				poseStack.popPose();
-			}
-
-			graphics	.flush							();
-			Lighting	.setupFor3DItems				();
-			CoreFeature	.resetDefaultLayer				();
-			CoreFeature	.resetDefaultLayerBeforeFunction();
-			CoreFeature	.resetDefaultLayerAfterFunction	();
-
-			for (int index = 0, size = blockItemDrawContexts.size(); index < size; index ++) {
-				var context = blockItemDrawContexts.get(index);
-
-				poseStack.pushPose	();
-				poseStack.setPose	(context.transform(), context.normal());
-
-				itemRenderer.render(
-						context.itemStack		(),
-						context.displayContext	(),
-						context.leftHand		(),
-						poseStack,
-						bufferSource,
-						context.combinedLight	(),
-						context.combinedOverlay	(),
-						context.bakedModel		()
-				);
-
-				poseStack.popPose();
-			}
-
-			CoreFeature	.resetRenderingGui	();
-			graphics	.flush				();
-			flushBatching					();
-
-			for (int index = 0, size = decoratorDrawContexts.size(); index < size; index ++) {
-				var context = decoratorDrawContexts.get(index);
-
-				poseStack.pushPose	();
-				poseStack.setPose	(context.transform(), context.normal());
-
-				context.handler().render(
-						graphics,
-						context.font	(),
-						context.stack	(),
-						context.xOffset	(),
-						context.yOffset	()
-				);
-
-				graphics.pose().popPose();
-			}
-
-			for (int index = 0, size = highlightDrawContexts.size(); index < size; index ++) {
-				var context = highlightDrawContexts.get(index);
-
-				poseStack.pushPose	();
-				poseStack.setPose	(context.transform(), context.normal());
-
-				AbstractContainerScreen.renderSlotHighlight(
-						graphics,
-						context.highlightX	(),
-						context.highlightY	(),
-						context.blitOffset	(),
-						context.color		()
-				);
-
-				graphics.pose().popPose();
-			}
-
-			for (int index = 0, size = tooltipDrawContexts.size(); index < size; index ++) {
-				var context = tooltipDrawContexts.get(index);
-
-				poseStack.pushPose	();
-				poseStack.setPose	(context.transform(), context.normal());
-
-				graphics.renderTooltipInternal(
-						context.font				(),
-						context.components			(),
-						context.mouseX				(),
-						context.mouseY				(),
-						context.tooltipPositioner	()
-				);
-
-				graphics.pose().popPose();
-			}
-
-			depthLayers				.clear();
-			blitDrawContexts		.clear();
-			stringDrawContexts		.clear();
-			decoratorDrawContexts	.clear();
-			fillDrawContexts		.clear();
-			highlightDrawContexts	.clear();
-			gradientDrawContexts	.clear();
-			flatItemDrawContexts	.clear();
-			blockItemDrawContexts	.clear();
-			tooltipDrawContexts		.clear();
-
-			if (restoreScissor) {
-				scissor2.restore();
-			}
-
-			return offset;
+			return depthOffset;
 		}
 
 		return 0.0f;
 	}
 
-	public void flushBatching() {
+	public void drawAllBuffers() {
 		CoreStates						.recordBuffers	();
 		CoreBuffers.POS					.prepareBuffers	();
 		CoreBuffers.POS_TEX_COLOR		.prepareBuffers	();
@@ -352,6 +399,76 @@ public class GuiBatchingController {
 		CoreBuffers.POS_TEX				.clearBuffers	();
 	}
 
+	public void submitEntity(
+			Matrix4f		transform,
+			Matrix3f		normal,
+			float			x,
+			float			y,
+			float			scale,
+			Vector3f		translate,
+			Quaternionf 	pose,
+			Quaternionf		cameraOrientation,
+			LivingEntity	entity
+	) {
+		var range = Range.capture();
+
+		var depth = getDepth(transform);
+		var batch = getBatch(range);
+		var layer = getLayer(depth);
+
+		var context = new EntityDrawContext(
+				new Matrix4f(transform),
+				new Matrix3f(normal),
+				x,
+				y,
+				scale,
+				translate,
+				pose,
+				cameraOrientation,
+				entity
+		);
+
+		batch.getEntityDrawContexts()	.add(context);
+		layer							.add(context);
+	}
+
+	public void submitEntityFollow(
+			Matrix4f		transform,
+			Matrix3f		normal,
+			int				x1,
+			int				y1,
+			int				x2,
+			int				y2,
+			int				scale,
+			float			yOffset,
+			float			angleXComponent,
+			float			angleYComponent,
+			LivingEntity	entity
+	) {
+		var range = Range.capture();
+
+		var depth = getDepth(transform);
+		var batch = getBatch(range);
+		var layer = getLayer(depth);
+
+		var context = new EntityFollowDrawContext(
+				transform,
+				normal,
+				x1,
+				y1,
+				x2,
+				y2,
+				scale,
+				yOffset,
+				angleXComponent,
+				angleYComponent,
+				entity
+		);
+
+		batch.getEntityFollowDrawContexts()	.add(context);
+		layer								.add(context);
+	}
+
 	public void submitBlit(
 			Matrix4f			transform,
 			Matrix3f			normal,
@@ -367,11 +484,11 @@ public class GuiBatchingController {
 			float				minV,
 			float				maxV
 	) {
-		var layer = getLayer(getGlobalDepth(
-				transform.m22(),
-				transform.m32(),
-				blitOffset
-		));
+		var range = Range.capture();
+
+		var depth = getDepth(transform, blitOffset);
+		var batch = getBatch(range);
+		var layer = getLayer(depth);
 
 		var context = new BlitDrawContext(
 				new Matrix4f(transform),
@@ -391,8 +508,8 @@ public class GuiBatchingController {
 				maxV
 		);
 
-		blitDrawContexts.add(context);
-		layer			.add(context);
+		batch.getBlitDrawContexts()	.add(context);
+		layer						.add(context);
 	}
 
 	public void submitItem(
@@ -406,11 +523,11 @@ public class GuiBatchingController {
 			BakedModel			bakedModel,
 			boolean				blockLight
 	) {
-		var layer = getLayer(getGlobalDepth(
-				transform.m22(),
-				transform.m32(),
-				0.0f
-		));
+		var range = Range.capture();
+
+		var depth = getDepth(transform);
+		var batch = getBatch(range);
+		var layer = getLayer(depth);
 
 		var context = new ItemDrawContext(
 				new Matrix4f(transform),
@@ -423,7 +540,9 @@ public class GuiBatchingController {
 				bakedModel
 		);
 
-		var contexts = blockLight ? blockItemDrawContexts : flatItemDrawContexts;
+		var contexts = blockLight
+				? batch.getBlockItemDrawContexts()
+				: batch.getFlatItemDrawContexts();
 
 		contexts.add(context);
 		layer	.add(context);
@@ -440,12 +559,12 @@ public class GuiBatchingController {
 			int			blitOffset,
 			int			color
 	) {
+		var range = Range.capture();
+
 		if (RenderTypeUtils.hasDepth(renderType)) {
-			var layer = getLayer(getGlobalDepth(
-					transform.m22(),
-					transform.m32(),
-					blitOffset
-			));
+			var depth = getDepth(transform, blitOffset);
+			var layer = getLayer(depth);
+			var batch = getBatch(range);
 
 			var context = new FillDrawContext(
 					new Matrix4f(transform),
@@ -461,24 +580,24 @@ public class GuiBatchingController {
 					0
 			);
 
-			fillDrawContexts.add(context);
-			layer			.add(context);
+			batch.getFillDrawContexts()	.add(context);
+			layer						.add(context);
 		} else {
-			var highestEntry = depthLayers	.lastEntry	();
-			var highestDepth = highestEntry	.getKey		();
-			var highestLayer = highestEntry	.getValue	();
-			var elementLayer = getLayer					(highestDepth + highestLayer.getLayerThickness());
+			var depth = depthLayers
+					.lastEntry	()
+					.getValue	()
+					.getNext	();
 
-			var originalDepth = getGlobalDepth(
-					transform.m22(),
-					transform.m32(),
-					blitOffset
-			);
+			var under = getDepth(transform, blitOffset);
+			var layer = getLayer(depth);
+			var batch = getBatch(range);
+
+			var depthRenderType = RenderTypeUtils.withDepth(renderType);
 
 			var context = new FillDrawContext(
-					new Matrix4f				(transform).translateLocal(0.0f, 0.0f, elementLayer.getLayerDepth() - originalDepth),
-					new Matrix3f				(normal),
-					RenderTypeUtils.withDepth	(renderType),
+					new Matrix4f(transform),
+					new Matrix3f(normal),
+					depthRenderType,
 					minX,
 					minY,
 					maxX,
@@ -489,8 +608,14 @@ public class GuiBatchingController {
 					0
 			);
 
-			fillDrawContexts.add(context);
-			elementLayer	.add(context);
+			context.transform().translateLocal(
+					0.0f,
+					0.0f,
+					depth - under
+			);
+
+			batch.getFillDrawContexts()	.add(context);
+			layer						.add(context);
 		}
 	}
 
@@ -506,12 +631,12 @@ public class GuiBatchingController {
 			int			colorFrom,
 			int			colorTo
 	) {
+		var range = Range.capture();
+
 		if (RenderTypeUtils.hasDepth(renderType)) {
-			var layer = getLayer(getGlobalDepth(
-					transform.m22(),
-					transform.m32(),
-					blitOffset
-			));
+			var depth = getDepth(transform, blitOffset);
+			var layer = getLayer(depth);
+			var batch = getBatch(range);
 
 			var context = new GradientDrawContext(
 					new Matrix4f(transform),
@@ -528,24 +653,24 @@ public class GuiBatchingController {
 					0
 			);
 
-			gradientDrawContexts.add(context);
-			layer				.add(context);
+			batch.getGradientDrawContexts()	.add(context);
+			layer							.add(context);
 		} else {
-			var highestEntry = depthLayers	.lastEntry	();
-			var highestDepth = highestEntry	.getKey		();
-			var highestLayer = highestEntry	.getValue	();
-			var elementLayer = getLayer					(highestDepth + highestLayer.getLayerThickness());
+			var depth = depthLayers
+					.lastEntry	()
+					.getValue	()
+					.getNext	();
 
-			var originalDepth = getGlobalDepth(
-					transform.m22(),
-					transform.m32(),
-					blitOffset
-			);
+			var under = getDepth(transform, blitOffset);
+			var layer = getLayer(depth);
+			var batch = getBatch(range);
+
+			var depthRenderType = RenderTypeUtils.withDepth(renderType);
 
 			var context = new GradientDrawContext(
-					new Matrix4f				(transform).translateLocal(0.0f, 0.0f, elementLayer.getLayerDepth() - originalDepth),
-					new Matrix3f				(normal),
-					RenderTypeUtils.withDepth	(renderType),
+					new Matrix4f(transform),
+					new Matrix3f(normal),
+					depthRenderType,
 					minX,
 					minY,
 					maxX,
@@ -557,8 +682,14 @@ public class GuiBatchingController {
 					0
 			);
 
-			gradientDrawContexts.add(context);
-			elementLayer		.add(context);
+			context.transform().translateLocal(
+					0.0f,
+					0.0f,
+					depth - under
+			);
+
+			batch.getGradientDrawContexts()	.add(context);
+			layer							.add(context);
 		}
 	}
 
@@ -572,11 +703,11 @@ public class GuiBatchingController {
 			int						xOffset,
 			int						yOffset
 	) {
-		var layer = getLayer(getGlobalDepth(
-				transform.m22(),
-				transform.m32(),
-				10.0f
-		));
+		var range = Range.capture();
+
+		var depth = getDepth(transform, 1.0f);
+		var batch = getBatch(range);
+		var layer = getLayer(depth);
 
 		var context = new DecoratorDrawContext(
 				new Matrix4f(transform),
@@ -588,8 +719,8 @@ public class GuiBatchingController {
 				yOffset
 		);
 
-		decoratorDrawContexts	.add(context);
-		layer					.add(context);
+		batch.getDecoratorDrawContexts().add(context);
+		layer							.add(context);
 	}
 
 	public void submitHighlight(
@@ -600,11 +731,11 @@ public class GuiBatchingController {
 			int			blitOffset,
 			int			color
 	) {
-		var layer = getLayer(getGlobalDepth(
-				transform.m22(),
-				transform.m32(),
-				blitOffset
-		));
+		var range = Range.capture();
+
+		var depth = getDepth(transform, blitOffset);
+		var batch = getBatch(range);
+		var layer = getLayer(depth);
 
 		var context = new HighlightDrawContext(
 				new Matrix4f(transform),
@@ -615,8 +746,8 @@ public class GuiBatchingController {
 				color
 		);
 
-		highlightDrawContexts	.add(context);
-		layer					.add(context);
+		batch.getHighlightDrawContexts().add(context);
+		layer							.add(context);
 	}
 
 	public void submitTooltip(
@@ -628,11 +759,11 @@ public class GuiBatchingController {
 			int								mouseY,
 			ClientTooltipPositioner			tooltipPositioner
 	) {
-		var layer = getLayer(getGlobalDepth(
-				transform.m22(),
-				transform.m32(),
-				0.0f
-		));
+		var range = Range.capture();
+
+		var depth = getDepth(transform);
+		var batch = getBatch(range);
+		var layer = getLayer(depth);
 
 		var context = new TooltipDrawContext(
 				new Matrix4f(transform),
@@ -644,19 +775,19 @@ public class GuiBatchingController {
 				tooltipPositioner
 		);
 
-		tooltipDrawContexts	.add(context);
-		layer				.add(context);
+		batch.getTooltipDrawContexts()	.add(context);
+		layer							.add(context);
 	}
 
 	public void submitString(IStringDrawContext context) {
-		var layer = getLayer(getGlobalDepth(
-				context.transform().m22(),
-				context.transform().m32(),
-				0.0f
-		));
+		var range = Range.capture();
 
-		stringDrawContexts	.add(context);
-		layer				.add(context);
+		var depth = getDepth(context.transform());
+		var batch = getBatch(range);
+		var layer = getLayer(depth);
+
+		batch.getStringDrawContexts()	.add(context);
+		layer							.add(context);
 	}
 
 	private Layer getLayer(float depth) {
@@ -669,40 +800,139 @@ public class GuiBatchingController {
 		return layer;
 	}
 
-	public static float getGlobalDepth(
-			float m22,
-			float m32,
-			float localDepth
-	) {
-		return m22 * localDepth + m32;
+	private Batch getBatch(Range range) {
+		var batch = rangeBatches.get(range);
+
+		if (batch == null) {
+			batch = new Batch(range);
+		}
+
+		return batch;
 	}
 
-	public void delete() {
-		scissor1.delete();
-		scissor2.delete();
+	public static float getDepth(Matrix4f matrix, float offset) {
+		return	matrix.m22() * offset +
+				matrix.m32();
+	}
+
+	public static float getDepth(Matrix4f matrix) {
+		return matrix.m32();
+	}
+
+	public record Range(
+			int		scissorX,
+			int		scissorY,
+			int		scissorWidth,
+			int		scissorHeight,
+			boolean	scissorEnabled
+	) {
+		public static Range capture() {
+			try(var stack = MemoryStack.stackPush()) {
+				var scissorState = stack.callocInt(1);
+				var scissorRange = stack.callocInt(4);
+
+				glGetIntegerv(GL_SCISSOR_TEST,	scissorState);
+				glGetIntegerv(GL_SCISSOR_BOX,	scissorRange);
+
+				return new Range(
+						scissorRange.get(0),
+						scissorRange.get(1),
+						scissorRange.get(2),
+						scissorRange.get(3),
+						scissorState.get(0) == GL_TRUE
+				);
+			}
+		}
+
+		public void set() {
+			if (scissorEnabled) {
+				glEnable	(GL_SCISSOR_TEST);
+				glScissor	(
+						scissorX,
+						scissorY,
+						scissorWidth,
+						scissorHeight
+				);
+			} else {
+				glDisable(GL_SCISSOR_TEST);
+			}
+		}
 	}
 
 	@Getter
 	public class Layer {
 
-		private final	List<IGuiElementContext>	layerElements;
+		private final	List<IGuiElementContext>	layerItems;
 		private final	float						layerDepth;
-		private			float						layerThickness;
+		private			float						layerRange;
 
 		public Layer(float depth) {
-			this.layerElements	= new ReferenceArrayList<>();
-			this.layerDepth		= depth;
-			this.layerThickness	= 0.0f;
+			this.layerItems = new ReferenceArrayList<>();
+			this.layerDepth = depth;
+			this.layerRange = 0.0f;
 
 			depthLayers.put(depth, this);
 		}
 
 		public void add(IGuiElementContext context) {
-			layerElements.add(context);
+			layerItems.add(context);
 
-			if (layerThickness < context.thickness()) {
-				layerThickness = context.thickness();
+			if (layerRange < context.range()) {
+				layerRange = context.range();
 			}
+		}
+
+		public float getNext() {
+			return	layerDepth +
+					layerRange;
+		}
+	}
+
+	@Getter
+	public class Batch {
+
+		private final Range							range;
+		private final List<EntityDrawContext>		entityDrawContexts;
+		private final List<EntityFollowDrawContext>	entityFollowDrawContexts;
+		private final List<BlitDrawContext>			blitDrawContexts;
+		private final List<IStringDrawContext>		stringDrawContexts;
+		private final List<DecoratorDrawContext>	decoratorDrawContexts;
+		private final List<FillDrawContext>			fillDrawContexts;
+		private final List<HighlightDrawContext>	highlightDrawContexts;
+		private final List<GradientDrawContext>		gradientDrawContexts;
+		private final List<ItemDrawContext>			flatItemDrawContexts;
+		private final List<ItemDrawContext>			blockItemDrawContexts;
+		private final List<TooltipDrawContext>		tooltipDrawContexts;
+
+		public Batch(Range range) {
+			this.range						= range;
+			this.entityDrawContexts			= new ReferenceArrayList<>();
+			this.entityFollowDrawContexts	= new ReferenceArrayList<>();
+			this.blitDrawContexts			= new ReferenceArrayList<>();
+			this.stringDrawContexts			= new ReferenceArrayList<>();
+			this.decoratorDrawContexts		= new ReferenceArrayList<>();
+			this.fillDrawContexts			= new ReferenceArrayList<>();
+			this.highlightDrawContexts		= new ReferenceArrayList<>();
+			this.gradientDrawContexts		= new ReferenceArrayList<>();
+			this.flatItemDrawContexts		= new ReferenceArrayList<>();
+			this.blockItemDrawContexts		= new ReferenceArrayList<>();
+			this.tooltipDrawContexts		= new ReferenceArrayList<>();
+
+			rangeBatches.put(range, this);
+		}
+
+		public void reset() {
+			entityDrawContexts		.clear();
+			entityFollowDrawContexts.clear();
+			blitDrawContexts		.clear();
+			stringDrawContexts		.clear();
+			decoratorDrawContexts	.clear();
+			fillDrawContexts		.clear();
+			highlightDrawContexts	.clear();
+			gradientDrawContexts	.clear();
+			flatItemDrawContexts	.clear();
+			blockItemDrawContexts	.clear();
+			tooltipDrawContexts		.clear();
 		}
 	}
 }

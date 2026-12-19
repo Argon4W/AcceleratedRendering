@@ -6,8 +6,6 @@ import com.github.argon4w.acceleratedrendering.core.backends.states.IBindingStat
 import com.github.argon4w.acceleratedrendering.core.backends.states.buffers.BlockBufferBindingStateType;
 import com.github.argon4w.acceleratedrendering.core.backends.states.buffers.BufferBlockType;
 import com.github.argon4w.acceleratedrendering.core.backends.states.buffers.cache.BlockBufferBindingCacheType;
-import com.github.argon4w.acceleratedrendering.core.backends.states.scissors.ScissorBindingStateType;
-import com.github.argon4w.acceleratedrendering.core.backends.states.viewports.ViewportBindingStateType;
 import com.github.argon4w.acceleratedrendering.core.buffers.accelerated.builders.IAcceleratedVertexConsumer;
 import com.github.argon4w.acceleratedrendering.core.buffers.accelerated.draw.DrawMethodType;
 import com.github.argon4w.acceleratedrendering.core.buffers.accelerated.draw.IDrawMethod;
@@ -115,14 +113,6 @@ public class CoreFeature {
 		return FeatureConfig.CONFIG.restoringShaderStorageType.get();
 	}
 
-	public static ViewportBindingStateType getViewportBindingStateType() {
-		return FeatureConfig.CONFIG.coreViewportBindingType.get();
-	}
-
-	public static ScissorBindingStateType getScissorBindingStateType() {
-		return FeatureConfig.CONFIG.coreScissorBindingType.get();
-	}
-
 	public static BlockBufferBindingStateType getAtomicCounterStateType() {
 		return FeatureConfig.CONFIG.restoringAtomicCounterType.get();
 	}
@@ -153,14 +143,6 @@ public class CoreFeature {
 
 	public static IMeshDataCache createMeshDataCache() {
 		return getMeshMergeType().create();
-	}
-
-	public static IBindingState createViewportState() {
-		return getViewportBindingStateType().create();
-	}
-
-	public static IBindingState createScissorState() {
-		return getScissorBindingStateType().create();
 	}
 
 	public static IBindingState createShaderStorageState() {

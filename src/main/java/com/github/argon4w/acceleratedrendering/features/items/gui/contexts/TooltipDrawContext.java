@@ -1,6 +1,5 @@
 package com.github.argon4w.acceleratedrendering.features.items.gui.contexts;
 
-import com.github.argon4w.acceleratedrendering.features.items.gui.GuiBatchingController;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipPositioner;
@@ -20,12 +19,7 @@ public record TooltipDrawContext(
 ) implements IGuiElementContext {
 
 	@Override
-	public float depth() {
-		return 400;
-	}
-
-	@Override
-	public float thickness() {
-		return GuiBatchingController.DELTA;
+	public float range() {
+		return 0.1f;
 	}
 }

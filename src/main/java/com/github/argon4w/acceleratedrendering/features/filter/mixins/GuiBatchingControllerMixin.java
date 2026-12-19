@@ -4,6 +4,7 @@ import com.github.argon4w.acceleratedrendering.core.CoreFeature;
 import com.github.argon4w.acceleratedrendering.core.utils.PoseStackExtension;
 import com.github.argon4w.acceleratedrendering.features.entities.AcceleratedEntityRenderingFeature;
 import com.github.argon4w.acceleratedrendering.features.filter.FilterFeature;
+import com.github.argon4w.acceleratedrendering.features.filter.IFilterBatch;
 import com.github.argon4w.acceleratedrendering.features.items.AcceleratedItemRenderingFeature;
 import com.github.argon4w.acceleratedrendering.features.items.gui.GuiBatchingController;
 import com.github.argon4w.acceleratedrendering.features.items.gui.contexts.ItemDrawContext;
@@ -29,10 +30,6 @@ import java.util.List;
 @ExtensionMethod(PoseStackExtension		.class)
 @Mixin			(GuiBatchingController	.class)
 public class GuiBatchingControllerMixin {
-
-	@Unique private final List<ItemDrawContext> filteredFlatItemDrawContexts	= new ReferenceArrayList<>();
-	@Unique private final List<ItemDrawContext> filteredBlockItemDrawContexts	= new ReferenceArrayList<>();
-
 	@WrapOperation(
 			method	= "submitItem",
 			at		= @At(
@@ -41,10 +38,11 @@ public class GuiBatchingControllerMixin {
 			)
 	)
 	public boolean filterItem(
-			List<?>								drawContexts,
-			Object								itemRenderContext,
-			Operation<Boolean>					original,
-			@Local(name = "blockLight") boolean	blockLight
+			List<?>													drawContexts,
+			Object													itemRenderContext,
+			Operation<Boolean>										original,
+			@Local(name = "blockLight")	boolean						blockLight,
+			@Local(name = "batch")		GuiBatchingController.Batch	batch
 	) {
 		var pass =	!	CoreFeature		.isLoaded			()
 				||	!	FilterFeature	.isEnabled			()
@@ -53,28 +51,28 @@ public class GuiBatchingControllerMixin {
 
 		if (!pass) {
 			drawContexts = blockLight
-					? filteredBlockItemDrawContexts
-					: filteredFlatItemDrawContexts;
+					? ((IFilterBatch) batch).getFilteredBlockItemDrawContexts()
+					: ((IFilterBatch) batch).getFilteredFlatItemDrawContexts();
 		}
 
 		return original.call(drawContexts, itemRenderContext);
 	}
 
 	@Inject(
-			method	= "flushBatching(Lnet/minecraft/client/gui/GuiGraphics;Z)F",
+			method	= "flushBatching(Lnet/minecraft/client/gui/GuiGraphics;)F",
 			at		= @At(
 					value	= "INVOKE",
-					target	= "Lcom/github/argon4w/acceleratedrendering/features/items/gui/GuiBatchingController;flushBatching()V",
+					target	= "Lcom/github/argon4w/acceleratedrendering/features/items/gui/GuiBatchingController;drawAllBuffers()V",
 					shift	= At.Shift.AFTER
 			)
 	)
 	public void flushFilteredItems(
 			GuiGraphics														graphics,
-			boolean															restoreScissor,
 			CallbackInfoReturnable<Float>									cir,
 			@Local(name = "bufferSource")	MultiBufferSource.BufferSource	bufferSource,
 			@Local(name = "itemRenderer")	ItemRenderer					itemRenderer,
-			@Local(name = "poseStack")		PoseStack						poseStack
+			@Local(name = "poseStack")		PoseStack						poseStack,
+			@Local(name = "batch")			GuiBatchingController.Batch		batch
 	) {
 		AcceleratedEntityRenderingFeature	.useVanillaPipeline();
 		AcceleratedItemRenderingFeature		.useVanillaPipeline();
@@ -82,9 +80,12 @@ public class GuiBatchingControllerMixin {
 
 		Lighting.setupForFlatItems();
 
+		List<ItemDrawContext> filteredFlatItemDrawContexts	= ((IFilterBatch) batch).getFilteredFlatItemDrawContexts	();
+		List<ItemDrawContext> filteredBlockItemDrawContexts	= ((IFilterBatch) batch).getFilteredBlockItemDrawContexts	();
+
 		for (var context : filteredFlatItemDrawContexts) {
-			poseStack.pushPose	();
-			poseStack.setPose	(context.transform(), context.normal());
+			poseStack.pushPose();
+			poseStack.withPose(context.transform(), context.normal());
 
 			itemRenderer.render(
 					context.itemStack		(),
@@ -104,8 +105,8 @@ public class GuiBatchingControllerMixin {
 		Lighting.setupFor3DItems();
 
 		for (var context : filteredBlockItemDrawContexts) {
-			poseStack.pushPose	();
-			poseStack.setPose	(context.transform(), context.normal());
+			poseStack.pushPose();
+			poseStack.withPose(context.transform(), context.normal());
 
 			itemRenderer.render(
 					context.itemStack		(),
@@ -125,23 +126,5 @@ public class GuiBatchingControllerMixin {
 		AcceleratedEntityRenderingFeature	.resetPipeline	();
 		AcceleratedItemRenderingFeature		.resetPipeline	();
 		AcceleratedTextRenderingFeature		.resetPipeline	();
-	}
-
-	@Inject(
-			method	= "flushBatching(Lnet/minecraft/client/gui/GuiGraphics;Z)F",
-			at		= @At(
-					value	= "INVOKE",
-					target	= "Ljava/util/List;clear()V",
-					ordinal	= 0,
-					shift	= At.Shift.BEFORE
-			)
-	)
-	public void clearFilteredItems(
-			GuiGraphics 					graphics,
-			boolean 						restoreScissor,
-			CallbackInfoReturnable<Float> 	cir
-	) {
-		filteredFlatItemDrawContexts	.clear();
-		filteredBlockItemDrawContexts	.clear();
 	}
 }

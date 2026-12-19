@@ -6,7 +6,7 @@ import org.joml.Matrix4f;
 
 public class PoseStackExtension {
 
-	public static void setPose(
+	public static void withPose(
 			PoseStack	in,
 			Matrix4f	transform,
 			Matrix3f	normal

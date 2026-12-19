@@ -12,6 +12,7 @@
     "gui.FontMixin",
     "gui.GuiGraphicsMixin",
     "gui.GuiMixin",
+    "gui.InventoryScreenMixin",
     "models.BakedCompositeModelMixin",
     "models.BakedModelMixin",
     "models.BakedQuadMixin",

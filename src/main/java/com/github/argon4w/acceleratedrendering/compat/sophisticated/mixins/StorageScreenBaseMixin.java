@@ -1,6 +1,5 @@
 package com.github.argon4w.acceleratedrendering.compat.sophisticated.mixins;
 
-import com.github.argon4w.acceleratedrendering.features.items.AcceleratedItemRenderingFeature;
 import com.github.argon4w.acceleratedrendering.features.items.gui.GuiBatchingController;
 import com.github.argon4w.acceleratedrendering.features.mods.ModsFeature;
 import com.llamalad7.mixinextras.sugar.Share;
@@ -22,7 +21,7 @@ public class StorageScreenBaseMixin {
 			method	= "renderSuper",
 			at		= @At("HEAD")
 	)
-	public void startBackgroundBatching(
+	public void startBatching(
 			GuiGraphics						guiGraphics,
 			int								mouseX,
 			int								mouseY,
@@ -43,88 +42,12 @@ public class StorageScreenBaseMixin {
 			method	= "renderSuper",
 			at		= @At(
 					value	= "INVOKE",
-					target	= "Lcom/mojang/blaze3d/vertex/PoseStack;translate(DDD)V",
-					shift	= At.Shift.BEFORE,
-					ordinal	= 0
-			)
-	)
-	public void flushBackgroundBatching(
-			GuiGraphics						guiGraphics,
-			int								mouseX,
-			int								mouseY,
-			float							partialTick,
-			CallbackInfo					ci,
-			@Share("depth")	LocalFloatRef	depth,
-			@Share("batch")	LocalBooleanRef	batch,
-			@Share("merge") LocalBooleanRef merge
-	) {
-		merge.set(AcceleratedItemRenderingFeature.shouldMergeGuiItemBatches());
-
-		if (	!	merge.get()
-				&&	batch.get()
-		) {
-			depth.set(depth.get() + GuiBatchingController.INSTANCE.flushBatching(guiGraphics));
-
-			var pose = guiGraphics
-					.pose()
-					.last()
-					.pose();
-
-			var previousDepth = GuiBatchingController.getGlobalDepth(
-					pose.m22(),
-					pose.m32(),
-					0.0F
-			);
-
-			guiGraphics
-					.pose			()
-					.last			()
-					.pose			()
-					.translateLocal	(
-							0.0f,
-							0.0f,
-							depth.get() - previousDepth
-					);
-
-			depth.set(0.0f);
-		}
-	}
-
-	@Inject(
-			method	= "renderSuper",
-			at		= @At(
-					value	= "INVOKE",
-					target	= "Lcom/mojang/blaze3d/vertex/PoseStack;translate(DDD)V",
-					shift	= At.Shift.AFTER,
-					ordinal	= 0
-			)
-	)
-	public void startItemBatching(
-			GuiGraphics						guiGraphics,
-			int								mouseX,
-			int								mouseY,
-			float							partialTick,
-			CallbackInfo					ci,
-			@Share("batch")	LocalBooleanRef	batch,
-			@Share("merge") LocalBooleanRef merge
-	) {
-		if (	!	merge.get()
-				&&	batch.get()
-		) {
-			GuiBatchingController.INSTANCE.startBatching(guiGraphics);
-		}
-	}
-
-	@Inject(
-			method	= "renderSuper",
-			at		= @At(
-					value	= "INVOKE",
 					target	= "Lnet/neoforged/bus/api/IEventBus;post(Lnet/neoforged/bus/api/Event;)Lnet/neoforged/bus/api/Event;",
 					shift	= At.Shift.BEFORE,
 					ordinal	= 1
 			)
 	)
-	public void flushItemBatching(
+	public void flushBatching(
 			GuiGraphics						guiGraphics,
 			int								mouseX,
 			int								mouseY,
@@ -134,18 +57,14 @@ public class StorageScreenBaseMixin {
 			@Share("batch")	LocalBooleanRef	batch
 	) {
 		if (batch.get()) {
-			depth.set(depth.get() + GuiBatchingController.INSTANCE.flushBatching(guiGraphics));
+			depth.set(GuiBatchingController.INSTANCE.flushBatching(guiGraphics));
 
 			var pose = guiGraphics
 					.pose()
 					.last()
 					.pose();
 
-			var previousDepth = GuiBatchingController.getGlobalDepth(
-					pose.m22(),
-					pose.m32(),
-					0.0F
-			);
+			var previousDepth = GuiBatchingController.getDepth(pose);
 
 			guiGraphics
 					.pose			()
@@ -178,11 +97,7 @@ public class StorageScreenBaseMixin {
 					.last()
 					.pose();
 
-			var previousDepth = GuiBatchingController.getGlobalDepth(
-					pose.m22(),
-					pose.m32(),
-					0.0F
-			);
+			var previousDepth = GuiBatchingController.getDepth(pose);
 
 			guiGraphics
 					.pose			()

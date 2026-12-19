@@ -1,7 +1,6 @@
 package com.github.argon4w.acceleratedrendering.features.items.mixins.gui;
 
 import com.github.argon4w.acceleratedrendering.core.CoreFeature;
-import com.github.argon4w.acceleratedrendering.features.items.AcceleratedItemRenderingFeature;
 import com.github.argon4w.acceleratedrendering.features.items.gui.GuiBatchingController;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
@@ -43,7 +42,7 @@ public abstract class AbstractContainerScreenMixin {
 			method	= "render",
 			at		= @At("HEAD")
 	)
-	public void startBackgroundBatching(
+	public void startBatching(
 			GuiGraphics						guiGraphics,
 			int								mouseX,
 			int								mouseY,
@@ -60,85 +59,11 @@ public abstract class AbstractContainerScreenMixin {
 			method	= "render",
 			at		= @At(
 					value	= "INVOKE",
-					target	= "Lcom/mojang/blaze3d/vertex/PoseStack;translate(FFF)V",
-					shift	= At.Shift.BEFORE
-			)
-	)
-	public void flushBackgroundBatching(
-			GuiGraphics						guiGraphics,
-			int								mouseX,
-			int								mouseY,
-			float							partialTick,
-			CallbackInfo					ci,
-			@Share("depth") LocalFloatRef	depth,
-			@Share("batch") LocalBooleanRef	batch,
-			@Share("merge") LocalBooleanRef merge
-	) {
-		merge.set(AcceleratedItemRenderingFeature.shouldMergeGuiItemBatches());
-
-		if (	!	merge.get()
-				&&	batch.get()
-		) {
-			depth.set(depth.get() + GuiBatchingController.INSTANCE.flushBatching(guiGraphics));
-
-			var pose = guiGraphics
-					.pose()
-					.last()
-					.pose();
-
-			var previousDepth = GuiBatchingController.getGlobalDepth(
-					pose.m22(),
-					pose.m32(),
-					0.0F
-			);
-
-			guiGraphics
-					.pose			()
-					.last			()
-					.pose			()
-					.translateLocal	(
-							0.0f,
-							0.0f,
-							depth.get() - previousDepth
-					);
-
-			depth.set(0.0f);
-		}
-	}
-
-	@Inject(
-			method	= "render",
-			at		= @At(
-					value	= "INVOKE",
-					target	= "Lcom/mojang/blaze3d/vertex/PoseStack;translate(FFF)V",
-					shift	= At.Shift.AFTER
-			)
-	)
-	public void startItemBatching(
-			GuiGraphics						guiGraphics,
-			int								mouseX,
-			int								mouseY,
-			float							partialTick,
-			CallbackInfo					ci,
-			@Share("batch") LocalBooleanRef	batch,
-			@Share("merge") LocalBooleanRef merge
-	) {
-		if (	!	merge.get()
-				&&	batch.get()
-		) {
-			GuiBatchingController.INSTANCE.startBatching(guiGraphics);
-		}
-	}
-
-	@Inject(
-			method	= "render",
-			at		= @At(
-					value	= "INVOKE",
 					target	= "Lnet/minecraft/client/gui/screens/inventory/AbstractContainerScreen;renderLabels(Lnet/minecraft/client/gui/GuiGraphics;II)V",
 					shift	= At.Shift.AFTER
 			)
 	)
-	public void flushItemBatching(
+	public void flushBatching(
 			GuiGraphics						guiGraphics,
 			int								mouseX,
 			int								mouseY,
@@ -148,7 +73,7 @@ public abstract class AbstractContainerScreenMixin {
 			@Share("batch") LocalBooleanRef	batch
 	) {
 		if (batch.get()) {
-			depth.set(depth.get() + GuiBatchingController.INSTANCE.flushBatching(guiGraphics));
+			depth.set(GuiBatchingController.INSTANCE.flushBatching(guiGraphics));
 		}
 	}
 
@@ -179,11 +104,7 @@ public abstract class AbstractContainerScreenMixin {
 					.last()
 					.pose();
 
-			var previousDepth = GuiBatchingController.getGlobalDepth(
-					pose.m22(),
-					pose.m32(),
-					0.0F
-			);
+			var previousDepth = GuiBatchingController.getDepth(pose);
 
 			guiGraphics
 					.pose			()
