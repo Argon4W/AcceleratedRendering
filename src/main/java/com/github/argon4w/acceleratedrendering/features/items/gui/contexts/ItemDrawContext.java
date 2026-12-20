@@ -18,12 +18,7 @@ public record ItemDrawContext(
 ) implements IGuiElementContext {
 
 	@Override
-	public float depth() {
-		return 0.0f;
-	}
-
-	@Override
-	public float thickness() {
+	public float range() {
 		return 16.0f;
 	}
 }

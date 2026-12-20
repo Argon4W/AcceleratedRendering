@@ -8,6 +8,7 @@
     "BlockEntityRenderDispatcherMixin",
     "ClientHooksMixin",
     "GuiBatchingControllerMixin",
+    "GuiBatchingControllerBatchMixin",
     "ItemRendererMixin",
     "LevelRendererMixin"
   ],

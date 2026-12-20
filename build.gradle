@@ -172,8 +172,8 @@ dependencies {
     // http://www.gradle.org/docs/current/userguide/artifact_dependencies_tutorial.html
     // http://www.gradle.org/docs/current/userguide/dependency_management.html
     modImplementation "io.github.llamalad7:mixinextras-forge:0.4.1"
-    modImplementation "maven.modrinth:embeddium:0.3.31+mc1.20.1"
-    modImplementation "maven.modrinth:oculus:1.20.1-1.8.0"
+    modCompileOnly "maven.modrinth:embeddium:0.3.31+mc1.20.1"
+    modCompileOnly "maven.modrinth:oculus:1.20.1-1.8.0"
 
     modCompileOnly "maven.modrinth:create:mc1.20.1-6.0.8"
     modCompileOnly "maven.modrinth:modern-ui:3.12.0.1"

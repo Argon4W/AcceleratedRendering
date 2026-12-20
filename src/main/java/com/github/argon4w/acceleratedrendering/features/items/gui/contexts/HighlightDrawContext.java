@@ -14,12 +14,7 @@ public record HighlightDrawContext(
 ) implements IGuiElementContext {
 
 	@Override
-	public float depth() {
-		return blitOffset;
-	}
-
-	@Override
-	public float thickness() {
-		return GuiBatchingController.DELTA;
+	public float range() {
+		return 0.1f;
 	}
 }

@@ -62,7 +62,7 @@ public class PanelMixin {
 			@Share("batch") LocalBooleanRef	batch
 	) {
 		if (batch.get()) {
-			GuiBatchingController.INSTANCE.flushBatching(graphics, false);
+			GuiBatchingController.INSTANCE.flushBatching(graphics);
 		}
 	}
 
@@ -112,7 +112,7 @@ public class PanelMixin {
 			@Share("batch") LocalBooleanRef	batch
 	) {
 		if (batch.get()) {
-			GuiBatchingController.INSTANCE.flushBatching(graphics, false);
+			GuiBatchingController.INSTANCE.flushBatching(graphics);
 		}
 	}
 }

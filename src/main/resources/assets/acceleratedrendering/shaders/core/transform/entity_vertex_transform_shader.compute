@@ -102,6 +102,8 @@ void main() {
     vec4    colorOut    = colorMesh         * colorIn;
     uvec2   uv2Out      = max                               (uv2In, uv2Mesh);
 
+    normalOut = clamp(normalOut, -1.0, 1.0);
+
     verticesOut[vertexOut].x        = posOut.x;
     verticesOut[vertexOut].y        = posOut.y;
     verticesOut[vertexOut].z        = posOut.z;

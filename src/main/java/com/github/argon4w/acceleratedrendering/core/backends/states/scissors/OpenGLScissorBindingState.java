@@ -1,6 +1,5 @@
 package com.github.argon4w.acceleratedrendering.core.backends.states.scissors;
 
-import com.github.argon4w.acceleratedrendering.core.backends.states.IBindingState;
 import net.minecraft.client.gui.GuiGraphics;
 import org.lwjgl.system.MemoryUtil;
 
@@ -8,7 +7,7 @@ import java.nio.IntBuffer;
 
 import static org.lwjgl.opengl.GL46.*;
 
-public class OpenGLScissorBindingState implements IBindingState {
+public class OpenGLScissorBindingState implements IScissorBindingState {
 
 	private final	IntBuffer	bindingScissor;
 
@@ -47,6 +46,31 @@ public class OpenGLScissorBindingState implements IBindingState {
 		}
 
 		recorded = false;
+	}
+
+	@Override
+	public int getScissorX() {
+		return bindingScissor.get(0);
+	}
+
+	@Override
+	public int getScissorY() {
+		return bindingScissor.get(1);
+	}
+
+	@Override
+	public int getScissorWidth() {
+		return bindingScissor.get(2);
+	}
+
+	@Override
+	public int getScissorHeight() {
+		return bindingScissor.get(3);
+	}
+
+	@Override
+	public boolean isScissorEnabled() {
+		return enabled;
 	}
 
 	@Override

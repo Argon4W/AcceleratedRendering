@@ -162,7 +162,6 @@ public class LevelRendererMixin {
 		CoreBuffers.POS_TEX_COLOR_OUTLINE	.delete();
 		CoreBuffers.POS_COLOR_TEX_OUTLINE	.delete();
 		CoreStates							.delete();
-		GuiBatchingController.INSTANCE		.delete();
 		ComputeShaderProgramLoader			.delete();
 		ServerMesh.Builder.INSTANCE			.delete();
 		ClientMesh.Builder.INSTANCE			.delete();
