@@ -25,12 +25,17 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipPositioner;
+import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.blockentity.BannerRenderer;
 import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.client.resources.model.Material;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.entity.BannerPatternLayers;
 import net.neoforged.neoforge.client.ItemDecoratorHandler;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
@@ -124,6 +129,7 @@ public class GuiBatchingController {
 				CoreFeature.setRenderingGui();
 
 				var range						= batch.getRange					();
+				var bannerPatternDrawContexts	= batch.getBannerPatternDrawContexts();
 				var entityDrawContexts			= batch.getEntityDrawContexts		();
 				var entityFollowDrawContexts	= batch.getEntityFollowDrawContexts	();
 				var blitDrawContexts			= batch.getBlitDrawContexts			();
@@ -250,6 +256,38 @@ public class GuiBatchingController {
 				CoreFeature	.forceSetDefaultLayer				(1);
 				CoreFeature	.forceSetDefaultLayerBeforeFunction	(Lighting::setupForFlatItems);
 				CoreFeature	.forceSetDefaultLayerAfterFunction	(Lighting::setupFor3DItems);
+
+				for (int index = 0, size = bannerPatternDrawContexts.size(); index < size; index ++) {
+					var context = bannerPatternDrawContexts.get(index);
+
+					poseStack.pushPose();
+					poseStack.withPose(context.transform(), context.normal());
+
+					var flagPart = context.flagPart();
+
+					flagPart.x = context.flagX();
+					flagPart.y = context.flagY();
+					flagPart.z = context.flagZ();
+
+					flagPart.xRot = context.flagXRot();
+					flagPart.yRot = context.flagYRot();
+					flagPart.zRot = context.flagZRot();
+
+					BannerRenderer.renderPatterns(
+							poseStack,
+							graphics.bufferSource	(),
+							context	.packedLight	(),
+							context	.packedOverlay	(),
+							flagPart,
+							context.flagMaterial(),
+							context.banner		(),
+							context.baseColor	(),
+							context.patterns	(),
+							context.glint		()
+					);
+
+					poseStack.popPose();
+				}
 
 				for (int index = 0, size = flatItemDrawContexts.size(); index < size; index ++) {
 					var context = flatItemDrawContexts.get(index);
@@ -397,6 +435,47 @@ public class GuiBatchingController {
 		CoreBuffers.BLOCK				.clearBuffers	();
 		CoreBuffers.POS_COLOR			.clearBuffers	();
 		CoreBuffers.POS_TEX				.clearBuffers	();
+	}
+
+	public void submitBannerPattern(
+			Matrix4f			transform,
+			Matrix3f			normal,
+			int					packedLight,
+			int					packedOverlay,
+			ModelPart			flagPart,
+			Material			flagMaterial,
+			boolean				banner,
+			DyeColor			baseColor,
+			BannerPatternLayers	patterns,
+			boolean				glint
+	) {
+		var range = Range.capture();
+
+		var depth = getDepth(transform);
+		var batch = getBatch(range);
+		var layer = getLayer(depth);
+
+		var context = new BannerPatternDrawContext(
+				new Matrix4f(transform),
+				new Matrix3f(normal),
+				packedLight,
+				packedOverlay,
+				flagPart,
+				flagMaterial,
+				banner,
+				baseColor,
+				patterns,
+				glint,
+				flagPart.x,
+				flagPart.y,
+				flagPart.z,
+				flagPart.xRot,
+				flagPart.yRot,
+				flagPart.zRot
+		);
+
+		batch.getBannerPatternDrawContexts().add(context);
+		layer								.add(context);
 	}
 
 	public void submitEntity(
@@ -891,21 +970,23 @@ public class GuiBatchingController {
 	@Getter
 	public class Batch {
 
-		private final Range							range;
-		private final List<EntityDrawContext>		entityDrawContexts;
-		private final List<EntityFollowDrawContext>	entityFollowDrawContexts;
-		private final List<BlitDrawContext>			blitDrawContexts;
-		private final List<IStringDrawContext>		stringDrawContexts;
-		private final List<DecoratorDrawContext>	decoratorDrawContexts;
-		private final List<FillDrawContext>			fillDrawContexts;
-		private final List<HighlightDrawContext>	highlightDrawContexts;
-		private final List<GradientDrawContext>		gradientDrawContexts;
-		private final List<ItemDrawContext>			flatItemDrawContexts;
-		private final List<ItemDrawContext>			blockItemDrawContexts;
-		private final List<TooltipDrawContext>		tooltipDrawContexts;
+		private final Range								range;
+		private final List<BannerPatternDrawContext>	bannerPatternDrawContexts;
+		private final List<EntityDrawContext>			entityDrawContexts;
+		private final List<EntityFollowDrawContext>		entityFollowDrawContexts;
+		private final List<BlitDrawContext>				blitDrawContexts;
+		private final List<IStringDrawContext>			stringDrawContexts;
+		private final List<DecoratorDrawContext>		decoratorDrawContexts;
+		private final List<FillDrawContext>				fillDrawContexts;
+		private final List<HighlightDrawContext>		highlightDrawContexts;
+		private final List<GradientDrawContext>			gradientDrawContexts;
+		private final List<ItemDrawContext>				flatItemDrawContexts;
+		private final List<ItemDrawContext>				blockItemDrawContexts;
+		private final List<TooltipDrawContext>			tooltipDrawContexts;
 
 		public Batch(Range range) {
 			this.range						= range;
+			this.bannerPatternDrawContexts	= new ReferenceArrayList<>();
 			this.entityDrawContexts			= new ReferenceArrayList<>();
 			this.entityFollowDrawContexts	= new ReferenceArrayList<>();
 			this.blitDrawContexts			= new ReferenceArrayList<>();
@@ -922,17 +1003,18 @@ public class GuiBatchingController {
 		}
 
 		public void reset() {
-			entityDrawContexts		.clear();
-			entityFollowDrawContexts.clear();
-			blitDrawContexts		.clear();
-			stringDrawContexts		.clear();
-			decoratorDrawContexts	.clear();
-			fillDrawContexts		.clear();
-			highlightDrawContexts	.clear();
-			gradientDrawContexts	.clear();
-			flatItemDrawContexts	.clear();
-			blockItemDrawContexts	.clear();
-			tooltipDrawContexts		.clear();
+			bannerPatternDrawContexts	.clear();
+			entityDrawContexts			.clear();
+			entityFollowDrawContexts	.clear();
+			blitDrawContexts			.clear();
+			stringDrawContexts			.clear();
+			decoratorDrawContexts		.clear();
+			fillDrawContexts			.clear();
+			highlightDrawContexts		.clear();
+			gradientDrawContexts		.clear();
+			flatItemDrawContexts		.clear();
+			blockItemDrawContexts		.clear();
+			tooltipDrawContexts			.clear();
 		}
 	}
 }
